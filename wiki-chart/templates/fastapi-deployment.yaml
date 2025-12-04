@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-fastapi
+  labels:
+    app.kubernetes.io/name: fastapi
+    app.kubernetes.io/instance: {{ .Release.Name }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}-fastapi
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}-fastapi
+    spec:
+      containers:
+        - name: fastapi
+          image: {{ .Values.fastapi.image_name | quote }}
+          imagePullPolicy: {{ .Values.fastapi.pullPolicy }}
+          command:
+            - uvicorn
+            - wiki_app.main:app       
+            - --host
+            - "0.0.0.0"
+            - --port
+            - "{{ .Values.fastapi.containerPort }}"
+          ports:
+            - containerPort: {{ .Values.fastapi.containerPort }}
+              name: http
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-postgres-secret
+                  key: DATABASE_URL
+          resources:
+            requests:
+              cpu: {{ .Values.fastapi.resources.requests.cpu }}
+              memory: {{ .Values.fastapi.resources.requests.memory }}
+            limits:
+              cpu: {{ .Values.fastapi.resources.limits.cpu }}
+              memory: {{ .Values.fastapi.resources.limits.memory }}

@@ -1,0 +1,75 @@
+replicaCount: 1
+
+fastapi:
+  image_name: "wiki-service:latest"   
+  pullPolicy: IfNotPresent
+  containerPort: 8000
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "128Mi"
+    limits:
+      cpu: "2000m"    
+      memory: "4096Mi" 
+
+postgres:
+  enabled: true
+  image: "postgres:15"
+  pullPolicy: IfNotPresent
+  persistence:
+    enabled: true
+    size: 1Gi
+    storageClass: ""
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "256Mi"
+    limits:
+      cpu: "500m"
+      memory: "1024Mi"
+  username: postgres
+  password: postgres
+  database: wiki
+  port: 5432
+
+service:
+  type: ClusterIP
+
+ingress:
+  enabled: true
+  className: "nginx"
+  host: "localhost"
+
+grafana:
+  enabled: true
+  image: grafana/grafana:11.0.0
+  adminUser: admin
+  adminPassword: admin
+
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "256Mi"
+    limits:
+      cpu: "500m"
+      memory: "512Mi"
+
+  service:
+    type: ClusterIP
+    port: 3000
+
+prometheus:
+  enabled: true
+  image: prom/prometheus:v2.52.0
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "256Mi"
+    limits:
+      cpu: "500m"
+      memory: "512Mi"
+
+global:
+  maxCpu: "2000m"
+  maxMemory: "4096Mi"
+  maxDisk: "5Gi"

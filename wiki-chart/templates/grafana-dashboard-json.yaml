@@ -1,0 +1,33 @@
+{{- if .Values.grafana.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-grafana-dashboard-json
+  labels:
+    grafana_dashboard: "1"
+data:
+  creation-dashboard.json: |
+    {
+      "id": null,
+      "uid": "creation-dashboard-678",
+      "title": "User/Post Creation Rate",
+      "schemaVersion": 36,
+      "version": 1,
+      "panels": [
+        {
+          "type": "timeseries",
+          "title": "Users & Posts Creation Rate",
+          "targets": [
+            {
+              "expr": "rate(users_created_total[1m])",
+              "legendFormat": "Users/sec"
+            },
+            {
+              "expr": "rate(posts_created_total[1m])",
+              "legendFormat": "Posts/sec"
+            }
+          ]
+        }
+      ]
+    }
+{{- end }}

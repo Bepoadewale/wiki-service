@@ -1,0 +1,65 @@
+# =====================================================
+#   Docker-in-Docker + k3d + Helm Runtime Image
+# =====================================================
+FROM docker:dind
+
+# Install packages required by k3d, helm, kubectl
+RUN apk update && apk add --no-cache \
+    bash \
+    curl \
+    wget \
+    tar \
+    git \
+    ca-certificates \
+    openssl
+
+# -----------------------------------------------------
+# Install kubectl
+# -----------------------------------------------------
+ENV KUBECTL_VERSION=v1.29.0
+
+RUN curl -LO "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl" && \
+    install -m 0755 kubectl /usr/local/bin/kubectl && \
+    rm kubectl
+
+# -----------------------------------------------------
+# Install Helm
+# -----------------------------------------------------
+ENV HELM_VERSION=v3.14.0
+
+RUN curl -LO https://get.helm.sh/helm-${HELM_VERSION}-linux-amd64.tar.gz && \
+    tar -zxvf helm-${HELM_VERSION}-linux-amd64.tar.gz && \
+    mv linux-amd64/helm /usr/local/bin/helm && \
+    rm -rf linux-amd64 helm-${HELM_VERSION}-linux-amd64.tar.gz
+
+# -----------------------------------------------------
+# Install k3d
+# -----------------------------------------------------
+ENV K3D_VERSION=v5.6.0
+RUN curl -s https://raw.githubusercontent.com/k3d-io/k3d/main/install.sh | bash
+
+# -----------------------------------------------------
+# Copy project files
+# -----------------------------------------------------
+WORKDIR /workspace
+
+COPY wiki-service/ ./wiki-service
+COPY wiki-chart/ ./wiki-chart
+COPY entrypoint.sh /entrypoint.sh
+COPY healthcheck.sh /workspace/healthcheck.sh
+
+RUN chmod +x /entrypoint.sh && chmod +x /workspace/healthcheck.sh
+
+# Expose port 8080 (Traefik Ingress → FastAPI/Grafana)
+EXPOSE 8080
+
+# Required for Docker-in-Docker
+ENV DOCKER_TLS_CERTDIR=""
+
+# -----------------------------------------------------
+# HEALTHCHECK
+# -----------------------------------------------------
+HEALTHCHECK --interval=20s --timeout=5s --start-period=60s --retries=10 \
+    CMD /workspace/healthcheck.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
